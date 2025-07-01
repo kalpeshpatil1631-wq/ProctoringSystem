@@ -39,7 +39,7 @@
     <div class="collapse navbar-collapse  w-auto " id="sidenav-collapse-main">
       <ul class="navbar-nav">
         <li class="nav-item">
-          <a class="nav-link active bg-gradient-dark text-white" href="studentDashboard.html">
+          <a class="nav-link text-dark" href="studentDashboard.html" onclick="showSection('studentDashboard')">
             <i class="material-symbols-rounded opacity-5">dashboard</i>
             <span class="nav-link-text ms-1">Dashboard</span>
           </a>
@@ -51,19 +51,14 @@
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link text-dark" href="./startExam.html">
-            <i class="material-symbols-rounded opacity-5">table_view</i>
-            <span class="nav-link-text ms-1">Start Exam</span>
-          </a>
-        </li>
-        <li class="nav-item">
           <a class="nav-link text-dark" href="./results.html" onclick="showSection('results')">
             <i class="material-symbols-rounded opacity-5">receipt_long</i>
             <span class="nav-link-text ms-1">Result</span>
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link text-dark" href="./violations.html" onclick="showSection('violations')">
+          <a class="nav-link active bg-gradient-dark text-white" href="./violations.html"
+            onclick="showSection('violations')">
             <i class="material-symbols-rounded opacity-5">view_in_ar</i>
             <span class="nav-link-text ms-1">Violations</span>
           </a>
@@ -122,46 +117,55 @@
       </div>
     </nav>
     <!-- End Navbar -->
-    <div class="container-fluid py-2">
-      <div class="row">
-        <!-- add the Main Content here dont change sidebar, navbar, toggle, footer-->
-        <div class="col-12">
-          <div class="card my-4">
-            <div class="card-header p-3">
-              <h6 class="mb-0 text-2xl font-bold text-red-500">🚫 Your Exam Violations</h6>
-              <p class="text-sm mb-0 text-secondary">Below are the violations detected during your proctored exams.</p>
-            </div>
-            <!-- Student Violations Page -->
-            <!-- <div class="p-4 sm:ml-64 mt-16"> -->
-            <!-- <div class="p-4 border-2 border-gray-200 border-dashed rounded-lg dark:border-gray-700"> -->
-            <!-- Header -->
-            <!-- <div class="bg-white shadow p-4 flex justify-between items-center">
-                  <h1 class="text-2xl font-bold text-red-500">🚫 My Violations</h1>
-                </div> -->
+    <!-- <div class="container-fluid py-2"> -->
+    <!-- <div class="row"> -->
+    <!-- add the Main Content here dont change sidebar, navbar, toggle, footer-->
+    <div class="px-2 col-11">
+      <div class="card my-4">
+        <div class="card-header p-3">
+          <h6 class="mb-0 text-2xl font-bold text-red-500">🚫 Your Exam Violations</h6>
+          <p class="text-sm mb-0 text-secondary">Below are the violations detected during your proctored exams.</p>
+        </div>
 
-            <!-- Table Container -->
-            <div class="p-6 overflow-x-auto">
-              <table class="min-w-full text-sm text-left bg-white rounded shadow">
-                <thead class="bg-red-400 text-gray-800">
-                  <tr>
-                    <th class="p-2">#</th>
-                    <th class="p-2">Exam Name</th>
-                    <th class="p-2">Violation</th>
-                    <th class="p-2">Time</th>
-                    <th class="p-2">Description</th>
-                  </tr>
-                </thead>
-                <tbody id="studentViolationTableBody">
-                  <!-- Filled dynamically -->
-                </tbody>
-              </table>
-              <!-- </div> -->
-              <!-- </div> -->
-            </div>
+
+        <div class="px-12 py-4 flex justify-center">
+          <div class="flex flex-row items-center gap-4">
+            <label for="examSelect" class="font-semibold text-gray-700">Select Exam:</label>
+            <select id="examSelect" class="border border-gray-300 rounded px-3 py-2 w-64">
+              <option value="">-- Choose an Exam --</option>
+            </select>
+            <button id="showViolationsBtn"
+              class="px-4 py-2 bg-gray-800 text-white rounded hover:bg-gray-600 transition duration-150">
+              Show Violations
+            </button>
+          </div>
+        </div>
+
+
+        <!-- Table Container -->
+        <div class="px-6 py-2 overflow-x-auto">
+          <div id="violationSection" style="display: none;">
+            <table class="w-full text-sm text-left border border-gray-400 mt-4">
+              <thead class="bg-gray-200">
+                <tr>
+                  <th class="px-3 py-2 border border-gray-400">Sr. No.</th>
+                  <th class="px-6 py-2 border border-gray-400">Violation Type</th>
+                  <th class="px-6 py-2 border border-gray-400">Time</th>
+                  <th class="px-6 py-2 border border-gray-400">Description</th>
+                  <th class="px-6 py-2 border border-gray-400">Total</th>
+                </tr>
+              </thead>
+              <tbody id="studentViolationTableBody">
+                <!-- Violations will be inserted here -->
+              </tbody>
+            </table>
           </div>
         </div>
 
       </div>
+    </div>
+
+    </div>
     </div>
   </main>
   <script type="module">
@@ -169,6 +173,8 @@
       getFirestore,
       collection,
       getDocs,
+      getDoc,
+      doc
     } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
     import {
@@ -182,54 +188,114 @@
       projectId: "proctored-system",
       storageBucket: "proctored-system.appspot.com",
       messagingSenderId: "512898908874",
-      appId: "1:512898898874:web:23584b6cad04eb9e0c2a33",
-      measurementId: "G-3SL8C6C8RD"
+      appId: "1:512898908874:web:23584b6cad04eb9e0c2a33"
     };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const auth = getAuth();
+    const auth = getAuth(app);
 
-    async function loadStudentViolations(email) {
-      const tableBody = document.getElementById("studentViolationTableBody");
-      const examSnap = await getDocs(collection(db, "exams"));
-      let count = 1;
-
-      for (const examDoc of examSnap.docs) {
-        const examId = examDoc.id;
-        const examData = examDoc.data();
-        const violationsSnap = await getDocs(collection(db, `exams/${examId}/violations`));
-
-        violationsSnap.forEach((doc) => {
-          const v = doc.data();
-          if (v.studentEmail === email) {
-            const tr = document.createElement("tr");
-            tr.className = "border-b hover:bg-gray-50";
-            tr.innerHTML = `
-            <td class="p-1">${count++}</td>
-            <td class="p-1">${examData.testName}</td>
-            <td class="p-1">${v.event}</td>
-            <td class="p-1">${new Date(v.detectedAt).toLocaleString()}</td>
-            <td class="p-1">${v.description || '-'}</td>
-          `;
-            tableBody.appendChild(tr);
-          }
-        });
-      }
-
-      if (count === 1) {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<td colspan="5" class="text-center py-4 text-gray-500">✅ No violations recorded.</td>`;
-        tableBody.appendChild(tr);
-      }
-    }
+    let currentStudentEmail = "";
 
     onAuthStateChanged(auth, (user) => {
       if (!user) return location.href = "/index.html";
-      const studentEmail = user.email;
-      loadStudentViolations(studentEmail);
+      currentStudentEmail = user.email;
+      loadExamList(currentStudentEmail);
     });
+
+    async function loadExamList(email) {
+      const examSelect = document.getElementById("examSelect");
+      const examSnap = await getDocs(collection(db, "exams"));
+      examSelect.innerHTML = `<option value="">-- Choose an Exam --</option>`;
+
+      for (const examDoc of examSnap.docs) {
+        const examId = examDoc.id;
+        const violationsSnap = await getDocs(collection(db, `exams/${examId}/violations`));
+
+        let participated = false;
+        violationsSnap.forEach(doc => {
+          const v = doc.data();
+          if (v.studentEmail === email) participated = true;
+        });
+
+        if (participated) {
+          const data = examDoc.data();
+          const opt = document.createElement("option");
+          opt.value = examId;
+          opt.textContent = data.testName || examId;
+          examSelect.appendChild(opt);
+        }
+      }
+    }
+
+    document.getElementById("showViolationsBtn").addEventListener("click", () => {
+      const selectedId = document.getElementById("examSelect").value;
+      if (!selectedId) {
+        alert("Please select an exam first.");
+        return;
+      }
+      loadViolationsByExam(currentStudentEmail, selectedId);
+    });
+
+    async function loadViolationsByExam(email, examId) {
+      const tableBody = document.getElementById("studentViolationTableBody");
+      const tableSection = document.getElementById("violationSection");
+
+      tableBody.innerHTML = "";
+      tableSection.style.display = "block";  // ✅ SHOW THE HIDDEN SECTION
+
+      const examRef = doc(db, "exams", examId);
+      const examSnap = await getDoc(examRef);
+      if (!examSnap.exists()) return;
+
+      const examData = examSnap.data();
+      const violationsSnap = await getDocs(collection(db, `exams/${examId}/violations`));
+      const studentViolations = [];
+
+      violationsSnap.forEach(doc => {
+        const v = doc.data();
+        if (v.studentEmail === email) studentViolations.push(v);
+      });
+
+      if (studentViolations.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-500">✅ No violations recorded for this exam.</td></tr>`;
+        return;
+      }
+
+      let count = 1;
+      const typeCounts = {};
+
+      studentViolations.forEach(v => {
+        const type = v.event || v.type || "UNKNOWN";
+        const ts = v.detectedAt?.toDate?.() || new Date(v.timestamp || null);
+        typeCounts[type] = (typeCounts[type] || 0) + 1;
+
+        const tr = document.createElement("tr");
+        tr.className = "border-b hover:bg-gray-50";
+        tr.innerHTML = `
+      <td class="px-3 py-1 border border-gray-500">${count++}</td>
+      <td class="px-6 py-1 border border-gray-500">${type}</td>
+      <td class="px-6 py-1 border border-gray-500">${ts.toLocaleString()}</td>
+      <td class="px-6 py-1 border border-gray-500">Exam Status: Terminated</td>
+      <td class="px-6 py-1 border border-gray-500">-</td>
+    `;
+        tableBody.appendChild(tr);
+      });
+
+      // Add summary row
+      const summary = Object.entries(typeCounts).map(([k, v]) => `${v}×${k}`).join(', ');
+      const tr = document.createElement("tr");
+      tr.className = "font-semibold bg-red-100";
+      tr.innerHTML = `
+    <td colspan="4" class="px-6 py-2 border border-gray-500 text-right">Total Violations</td>
+    <td class="px-6 py-2 border border-gray-500">${studentViolations.length} (${summary})</td>
+  `;
+      tableBody.appendChild(tr);
+    }
+
+
   </script>
+
 
   <script>
     var win = navigator.platform.indexOf('Win') > -1;
@@ -259,15 +325,20 @@
       Scrollbar.init(document.querySelector('#sidenav-scrollbar'), options);
     }
 
-    function logout() {
-      firebase.auth().signOut().then(() => {
-        // Redirect to login page
-        window.location.href = "../index.html";
-      }).catch((error) => {
-        console.error("Logout failed:", error);
-        alert("Logout failed!");
-      });
-    }
+    // function logout() {
+    //   firebase.auth().signOut().then(() => {
+    //     // Redirect to login page
+    //     window.location.href = "../index.html";
+    //   }).catch((error) => {
+    //     console.error("Logout failed:", error);
+    //     alert("Logout failed!");
+    //   });
+    // }
+    window.logout = async () => {
+      await signOut(auth);
+      localStorage.clear();
+      location.href = "index.html";
+    };
   </script>
   <!-- Github buttons -->
   <script async defer src="https://buttons.github.io/buttons.js"></script>
